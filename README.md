@@ -4,20 +4,20 @@
 
 Guess a word or phrase one letter at a time. Play with **15,812 English entries across 14 categories** in your browser, or run the Python game in a terminal.
 
-![An animal puzzle with two E tiles revealed, one miss and a vowel clue](docs/preview.png)
+![An animal puzzle with two E tiles revealed, one miss and a habitat clue](docs/preview.png)
 
 ## How to play
 
 1. Choose a name and a miss limit from 1 to 15. Try **5 • Classic** and **Animals** for a first round. Leave the backend URL blank.
 2. Type a letter or tap the on-screen keyboard. Every matching tile flips over. Only distinct wrong letters cost a guess.
-3. Tap **Hint** or press `~` for the vowel count, the first and last letters, then the position of a hidden letter.
+3. Tap **Hint** or press `~` for an indirect clue. Guess two new letters before requesting another hint. Up to three hints are available per round. Crossed-out amber keys are ruled out for free.
 4. Solve the puzzle before you run out of guesses. Press Enter after a round to play again. Select your name to change categories.
 
 Spaces, digits and punctuation appear automatically. Guess **E** to reveal **É**. Stats show the current player's results from the last 50 rounds stored in this browser.
 
 ## Choose a category
 
-**All categories** draws from the entire English list. Most entries have five letters, so choose a specific category for more variety.
+**All categories** shuffles the 14 categories, visits each once, then reshuffles. Each round picks a random entry from its category. Choose a specific category to stay in it.
 
 | Category | Entries | Category | Entries |
 | --- | ---: | --- | ---: |
@@ -33,13 +33,13 @@ Spaces, digits and punctuation appear automatically. Guess **E** to reveal **É*
 
 | Version | Word source | Hints | Results |
 | --- | --- | --- | --- |
-| [Browser game](https://prayush-gupta.github.io/Word-Guess/) | Bundled English snapshot | Three offline clues | Browser storage |
-| Local FastAPI server | Configured database, with browser fallback | Optional Gemini first clue | Browser storage |
+| [Browser game](https://prayush-gupta.github.io/Word-Guess/) | Bundled English snapshot | Up to three offline clues | Browser storage |
+| Local FastAPI server | Configured database, with browser fallback | Offline clues, with optional Gemini for missing first clues | Browser storage |
 | Python terminal | Database, fruit API or random word API | Optional Gemini | SQLAlchemy |
 
 ### Browser
 
-Download the [repository](https://github.com/prayush-gupta/Word-Guess) and open `docs/index.html` with `docs/words.js` alongside it. The game works offline with system fonts. If the word file is missing, **Backup bank** indicates that only the original 18 puzzles are available.
+Download the [repository](https://github.com/prayush-gupta/Word-Guess) and open `docs/index.html` with `docs/words.js` and `docs/clues.js` alongside it. The game works offline with system fonts. If the word file is missing, **Backup bank** indicates that only the original 18 puzzles are available.
 
 To serve the game at [localhost:8080](http://localhost:8080/), run this command from the project root.
 
@@ -83,3 +83,11 @@ python3 scripts/export_words.py /path/to/word_guess.db
 The exporter opens SQLite read-only and selects only `category` and `word` from `master_words_kushcreates` where `language = 'en'`. It writes [docs/words.js](docs/words.js). Player records and credentials stay out of the export. The word list is public and inspectable in the browser.
 
 GitHub Pages publishes `/docs` from the default branch, `2026-02-06-dcn8`. Review the generated file, update the counts above and in the page metadata if needed, then push the changes to refresh the live game.
+
+## How hints work
+
+The standalone game uses [bundled clues](docs/clues.js) without sending guesses or answers to an AI service. Themed entries use context such as habitats, geography or common uses. Five-letter entries use broad meanings or parts of speech where available. A word with multiple meanings may have a clue for just one sense.
+
+The bank covers 13,922 entries. The remaining 1,890 use a QWERTY keyboard pattern as their first clue. When written clues run out, hints can eliminate unused wrong letters while leaving at least two incorrect choices. Refreshing the word list does not overwrite the clue bank.
+
+Clues were written and grouped using [Princeton WordNet 3.0](docs/wordnet-license.txt), [English Wiktionary contributors](https://en.wiktionary.org/) via the [Wiktionary dictionary dataset](https://github.com/WhiteHades/wikitionary-dictionary-json) and [Countries by mledoze](https://github.com/mledoze/countries). The Wiktionary-derived classifications are available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and the adapted geography data under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).

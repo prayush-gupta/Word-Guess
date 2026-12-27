@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 
 from word_guess.config import get_database_url
@@ -40,6 +40,16 @@ def serve_ui():
     return HTMLResponse(html)
 
 
+@app.get("/words.js")
+def serve_words():
+    return FileResponse(WEB_INDEX.with_name("words.js"))
+
+
+@app.get("/clues.js")
+def serve_clues():
+    return FileResponse(WEB_INDEX.with_name("clues.js"))
+
+
 @app.post("/api/round/start")
 def start_round(req: StartRoundRequest):
     if get_database_url():
@@ -64,10 +74,5 @@ def get_hint(req: HintRequest):
         except Exception:
             pass  # Keep the round playable during provider outages.
 
-    word = req.word
-    clues = [
-        f"The word has {len(set(word))} distinct letters.",
-        f"It contains {sum(c in 'AEIOU' for c in word)} vowels (A, E, I, O, U).",
-        f"It starts with {word[0]} and ends with {word[-1]}.",
-    ]
-    return {"hint": clues[req.hint_index]}
+    # Let the browser use its offline hints without revealing correct letters.
+    return {"hint": None}

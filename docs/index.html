@@ -579,6 +579,14 @@
       transform: translateY(2px);
     }
 
+    .key.excluded {
+      color: var(--hint);
+      background: var(--hint-bg);
+      border-color: var(--hint-border);
+      text-decoration: line-through;
+      box-shadow: none;
+    }
+
     .key.miss {
       background: var(--miss-bg);
       color: var(--miss);
@@ -853,7 +861,7 @@
         <div class="hint-box" id="hintBox">
           <div class="hint-content">
             <span class="hint-kicker" id="hintKicker">Hints • 0 / 3 Used</span>
-            <span id="hintText" aria-live="polite">Stuck? Press <strong>~</strong> or tap Hint for a progressive clue.</span>
+            <span id="hintText" aria-live="polite">Stuck? Press <strong>~</strong> or tap Hint to narrow your options.</span>
           </div>
           <button class="hint-btn" id="hintBtn">
             <span class="kbd">~</span>
@@ -886,7 +894,7 @@
       <div class="modal-header">
         <div>
           <h2 class="modal-title">Welcome to Word Guess</h2>
-          <p class="modal-desc">Guess the hidden word character-by-character. Press <code>~</code> or tap Hint for up to three clues.</p>
+          <p class="modal-desc">Guess the hidden word character-by-character. Press <code>~</code> or tap Hint for a clue. Guess two new letters between hints.</p>
         </div>
         <button class="icon-btn" id="closeSetupBtn" aria-label="Close">✕</button>
       </div>
@@ -947,27 +955,28 @@
   </div>
 
   <script src="./words.js"></script>
+  <script src="./clues.js"></script>
   <script>
     // Emergency fallback for a missing export or a single-file copy.
     const WORD_BANK = [
-      { word: "ALGORITHM", category: "Computing", hints: ["A step-by-step procedure for solving a problem.", "Every sorting method and search engine relies on one.", "Starts with A and ends with M (9 letters)."] },
-      { word: "NEBULA", category: "Astronomy", hints: ["A vast interstellar cloud of dust and ionized gas.", "Often acts as a nursery where new stars are born.", "Famous examples include Orion and the Crab."] },
-      { word: "PENDULUM", category: "Physics", hints: ["A suspended weight that swings freely back and forth.", "Used historically inside grandfather clocks to keep time.", "Galileo studied how its period depends on length."] },
-      { word: "OBSIDIAN", category: "Geology", hints: ["A naturally occurring volcanic glass.", "Forms when lava cools rapidly with minimal crystal growth.", "Jet-black and famously sharper than steel when fractured."] },
-      { word: "SYMPHONY", category: "Music", hints: ["An extended musical composition for a full orchestra.", "Typically structured across four distinct movements.", "Beethoven famously composed nine of them."] },
-      { word: "LABYRINTH", category: "Mythology", hints: ["An intricate, confusing structure of winding paths.", "In Greek myth, built by Daedalus on Crete.", "A single-path maze designed to hold the Minotaur."] },
-      { word: "CATALYST", category: "Chemistry", hints: ["Speeds up a reaction without being consumed itself.", "Lowers the activation energy required for change.", "Enzymes act as biological versions of this."] },
-      { word: "MONOLITH", category: "Architecture", hints: ["A geological feature or monument formed from a single massive stone.", "Derived from Greek words meaning 'single' and 'stone'.", "Famous in 2001: A Space Odyssey."] },
-      { word: "CIPHER", category: "Cryptography", hints: ["A method for transforming readable text into secret code.", "Caesar used a simple letter-shift version of this.", "Differs from a code by operating on individual characters."] },
-      { word: "HORIZON", category: "Nature", hints: ["The apparent line where Earth's surface meets the sky.", "Moves farther away as you climb to higher altitude.", "Where the sun appears to rise and set."] },
-      { word: "SOLSTICE", category: "Astronomy", hints: ["Occurs twice a year when the sun reaches its highest or lowest arc.", "Marks the longest day of summer or shortest day of winter.", "Comes from Latin for 'sun stands still'."] },
-      { word: "QUARTZ", category: "Geology", hints: ["One of the most abundant minerals in Earth's crust.", "Vibrates at a precise frequency inside modern wristwatches.", "A six-sided crystal composed of silicon dioxide."] },
-      { word: "PRISM", category: "Optics", hints: ["A transparent geometric solid with flat polished faces.", "Refracts white light into a rainbow spectrum.", "Pink Floyd featured one on an iconic album cover."] },
-      { word: "VORTEX", category: "Physics", hints: ["A region in a fluid where flow revolves around an axis line.", "Seen in whirlpools, tornadoes, and draining bathtubs.", "Starts with V and has 6 letters."] },
-      { word: "LANTERN", category: "Objects", hints: ["A portable lamp enclosed by glass or paper.", "Carried outdoors to light paths at night.", "Often lit during festivals and hung by a handle."] },
-      { word: "TERRAIN", category: "Geography", hints: ["The physical stretch and slope of a tract of land.", "Hikers and pilots check maps of this before traveling.", "Includes valleys, ridges, and plateaus."] },
-      { word: "PARADOX", category: "Logic", hints: ["A statement that seems self-contradictory yet might hold truth.", "'This statement is false' is a classic example.", "Wait—can an omnipotent being lift an unliftable rock?"] },
-      { word: "VELOCITY", category: "Physics", hints: ["Describes both how fast something moves and in what direction.", "Unlike speed, it is a vector quantity.", "Measured in meters per second."] }
+      { word: "ALGORITHM", category: "Computing" },
+      { word: "NEBULA", category: "Astronomy" },
+      { word: "PENDULUM", category: "Physics" },
+      { word: "OBSIDIAN", category: "Geology" },
+      { word: "SYMPHONY", category: "Music" },
+      { word: "LABYRINTH", category: "Mythology" },
+      { word: "CATALYST", category: "Chemistry" },
+      { word: "MONOLITH", category: "Architecture" },
+      { word: "CIPHER", category: "Cryptography" },
+      { word: "HORIZON", category: "Nature" },
+      { word: "SOLSTICE", category: "Astronomy" },
+      { word: "QUARTZ", category: "Geology" },
+      { word: "PRISM", category: "Optics" },
+      { word: "VORTEX", category: "Physics" },
+      { word: "LANTERN", category: "Objects" },
+      { word: "TERRAIN", category: "Geography" },
+      { word: "PARADOX", category: "Logic" },
+      { word: "VELOCITY", category: "Physics" }
     ];
 
     const groups = window.wordGroups || {};
@@ -981,10 +990,27 @@
       words.map(word => ({ word, category: categoryLabel(category) }))
     );
 
+    const categoryDeck = [];
+    function nextCategory(previous) {
+      if (!categoryDeck.length) {
+        categoryDeck.push(...Object.keys(groups).filter(key => groups[key].length));
+        for (let i = categoryDeck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [categoryDeck[i], categoryDeck[j]] = [categoryDeck[j], categoryDeck[i]];
+        }
+        // Avoid a repeat at the boundary between two shuffles.
+        if (categoryDeck.length > 1 && categoryLabel(categoryDeck.at(-1)).toUpperCase() === previous) {
+          categoryDeck.unshift(categoryDeck.pop());
+        }
+      }
+      return categoryDeck.pop();
+    }
+
     function chooseWord(category, previous) {
-      const pool = groups[category] || (allWords.length ? allWords : WORD_BANK);
+      const key = category || nextCategory(state.category);
+      const pool = groups[key] || WORD_BANK;
       let index = Math.floor(Math.random() * pool.length);
-      const entry = i => groups[category] ? {word: pool[i], category: categoryLabel(category)} : pool[i];
+      const entry = i => key ? {word: pool[i], category: categoryLabel(key)} : pool[i];
       if (pool.length > 1 && entry(index).word.toUpperCase() === previous) {
         index = (index + 1) % pool.length;
       }
@@ -997,14 +1023,38 @@
       return /^[A-Z]$/.test(key) ? key : "";
     }
 
-    function localClue(index) {
-      const letters = [...state.keys];
-      const vowels = letters.filter(c => "AEIOU".includes(c)).length;
-      const hidden = [...new Set(letters.filter(c => !state.guessed.has(c)))];
-      if (index === 0) return `There are ${vowels} vowels (A, E, I, O, U) among ${letters.length} letters.`;
-      if (index === 1) return `The first letter is ${letters[0]} and the last is ${letters.at(-1)}.`;
-      const letter = hidden.find(c => c !== letters[0] && c !== letters.at(-1)) || hidden[0];
-      return `Look for ${letter} at letter position ${letters.indexOf(letter) + 1}.`;
+    function availableMisses() {
+      return [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].filter(ch =>
+        !state.keys.includes(ch) && !state.guessed.has(ch) && !state.excluded.has(ch)
+      );
+    }
+
+    function storedClue(index) {
+      const clues = window.wordClues?.[state.word];
+      if (clues) return clues[index];
+      if (index || state.keys.length < 5) return null;
+      const rows = KB_ROWS.filter(row => row.some(c => state.keys.includes(c)));
+      return rows.length === 3
+        ? "A touch typist visits all three rows of the QWERTY keyboard."
+        : "A touch typist can skip at least one row of the QWERTY keyboard.";
+    }
+
+    function localClue() {
+      const pool = availableMisses();
+      // Leave at least two decoys, even late in a round.
+      const count = Math.min(state.keys.length <= 3 ? 1 : 2, pool.length - 2);
+      if (count < 1) return null;
+      const removed = [];
+      while (removed.length < count) {
+        const [ch] = pool.splice(Math.floor(Math.random() * pool.length), 1);
+        state.excluded.add(ch);
+        removed.push(ch);
+      }
+      return `You can rule out ${removed.join(" and ")}.`;
+    }
+
+    function guessesUntilHint() {
+      return Math.max(0, state.nextHintAt - state.guessed.size);
     }
 
     const KB_ROWS = [
@@ -1029,6 +1079,8 @@
       word: "",
       category: "",
       guessed: new Set(),
+      excluded: new Set(),
+      nextHintAt: 0,
       wrong: [],
       hintsRevealed: [],
       hintBusy: false,
@@ -1134,6 +1186,8 @@
       state.hintBusy = false;
       state.live = false;
       state.guessed = new Set();
+      state.excluded.clear();
+      state.nextHintAt = 0;
       state.wrong = [];
       state.hintsRevealed = [];
       state.status = "loading";
@@ -1184,6 +1238,7 @@
       const ch = rawChar.toUpperCase();
       if (!/^[A-Z]$/.test(ch)) return;
 
+      if (state.excluded.has(ch)) return showToast(`${ch} was ruled out by a hint.`);
       if (state.guessed.has(ch)) {
         showToast(`Already guessed "${ch}"`);
         return;
@@ -1212,9 +1267,9 @@
 
       const current = roundId;
       const index = state.hintsRevealed.length;
-      if (index >= 3) return;
-      let clue = state.wordObj.hints?.[index];
-      if (state.live) {
+      if (index >= 3 || guessesUntilHint()) return;
+      let clue = storedClue(index);
+      if (state.live && !clue && index === 0) {
         state.hintBusy = true;
         renderHint();
         try {
@@ -1232,9 +1287,16 @@
         state.hintBusy = false;
         if (state.status !== "playing") return renderHint();
       }
-      state.hintsRevealed.push(clue || localClue(index));
+      clue ||= localClue();
+      if (!clue) {
+        renderHint();
+        return showToast("Too few choices left for a hint.");
+      }
+      state.hintsRevealed.push(clue);
+      state.nextHintAt = state.guessed.size + 2;
       playTone("hint");
       renderHint();
+      renderKeyboard();
     }
 
     function checkRoundEnd() {
@@ -1336,10 +1398,17 @@
         el("hintText").textContent = state.hintsRevealed[state.hintsRevealed.length - 1];
       } else {
         box.classList.remove("active");
-        el("hintText").innerHTML = 'Stuck? Press <strong>~</strong> or tap Hint for a progressive clue.';
+        el("hintText").innerHTML = 'Stuck? Press <strong>~</strong> or tap Hint to narrow your options.';
+      }
+      const remaining = guessesUntilHint();
+      const exhausted = !storedClue(state.hintsRevealed.length) && availableMisses().length <= 2;
+      if (exhausted && state.status === "playing" && state.hintsRevealed.length < maxHints) {
+        el("hintKicker").textContent += " • Too few choices left";
+      } else if (remaining && state.status === "playing" && state.hintsRevealed.length < maxHints) {
+        el("hintKicker").textContent += ` • Next in ${remaining} guess${remaining === 1 ? "" : "es"}`;
       }
       if (state.hintBusy) el("hintText").textContent = "Getting a clue…";
-      el("hintBtn").disabled = state.status !== "playing" || state.hintBusy || state.hintsRevealed.length >= maxHints;
+      el("hintBtn").disabled = state.status !== "playing" || state.hintBusy || remaining > 0 || state.hintsRevealed.length >= maxHints || exhausted;
       const key = document.querySelector(".key.wide");
       if (key) key.disabled = el("hintBtn").disabled;
     }
@@ -1363,10 +1432,14 @@
             if (state.guessed.has(ch)) {
               cls += state.keys.includes(ch) ? " hit" : " miss";
             }
+            if (state.excluded.has(ch)) {
+              cls += " excluded";
+              btn.setAttribute("aria-label", ch + " ruled out by hint");
+            }
             btn.className = cls;
             btn.textContent = ch;
             btn.dataset.key = ch;
-            btn.disabled = state.status !== "playing" || state.guessed.has(ch);
+            btn.disabled = state.status !== "playing" || state.guessed.has(ch) || state.excluded.has(ch);
             btn.onclick = () => guessLetter(ch);
           }
           row.appendChild(btn);
@@ -1481,6 +1554,7 @@
       const name = el("playerInput").value.trim() || "Player";
       const budget = Math.min(15, Math.max(1, parseInt(el("guessBudgetInput").value, 10) || 5));
       if (!el("apiInput").reportValidity()) return;
+      if (state.selectedCategory !== el("categoryInput").value) categoryDeck.length = 0;
       state.selectedCategory = el("categoryInput").value;
       state.playerName = name;
       state.guessBudget = budget;
@@ -1521,7 +1595,7 @@
 
     // Boot
     const categorySelect = el("categoryInput");
-    categorySelect.add(new Option(allWords.length ? "All categories" : "Backup bank", ""));
+    categorySelect.add(new Option(allWords.length ? "All categories (shuffled)" : "Backup bank", ""));
     for (const [key, words] of Object.entries(groups)) {
       categorySelect.add(new Option(`${categoryLabel(key)} (${words.length.toLocaleString("en-US")})`, key));
     }
