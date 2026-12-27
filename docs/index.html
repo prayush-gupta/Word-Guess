@@ -3,7 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Word Guess — Tactile Word Studio</title>
+  <title>Word Guess | Play a Word Guessing Game Online</title>
+  <link rel="canonical" href="https://prayush-gupta.github.io/Word-Guess/">
+  <meta name="description" content="Guess 15,812 English words and phrases across 14 categories. Choose your difficulty, uncover letters and use up to three hints in your browser.">
+  <meta name="author" content="Prayush Gupta">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Word Guess | Play a Word Guessing Game Online">
+  <meta property="og:description" content="Guess 15,812 English words and phrases across 14 categories. Choose your difficulty, uncover letters and use up to three hints in your browser.">
+  <meta property="og:url" content="https://prayush-gupta.github.io/Word-Guess/">
+  <meta property="og:image" content="https://prayush-gupta.github.io/Word-Guess/preview.png">
+  <meta property="og:image:alt" content="Word Guess showing an animal puzzle, letter tiles and the on-screen keyboard">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Word Guess | Play a Word Guessing Game Online">
+  <meta name="twitter:description" content="Guess 15,812 English words and phrases across 14 categories. Choose your difficulty, uncover letters and use up to three hints in your browser.">
+  <meta name="twitter:image" content="https://prayush-gupta.github.io/Word-Guess/preview.png">
+  <meta name="twitter:image:alt" content="Word Guess showing an animal puzzle, letter tiles and the on-screen keyboard">
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"WebApplication","name":"Word Guess",
+     "url":"https://prayush-gupta.github.io/Word-Guess/","description":"Guess 15,812 English words and phrases across 14 categories. Choose your difficulty, uncover letters and use up to three hints in your browser.",
+     "applicationCategory":"GameApplication","operatingSystem":"Web browser"}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
@@ -775,6 +794,12 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
+    .tile.separator { border: none; box-shadow: none; background: transparent; width: 0.6em; }
+    .word-row.long { gap: 4px; }
+    .long .tile:not(.separator) { max-width: 34px; height: 42px; font-size: 19px; }
+    .category-badge, .result-sub { overflow-wrap: anywhere; }
+    footer { display: flex; justify-content: center; gap: 18px; font-size: 13px; }
+    footer a { color: var(--text-muted); text-underline-offset: 3px; }
   </style>
 </head>
 <body data-api="">
@@ -848,6 +873,11 @@
       <!-- On-Screen Keyboard -->
       <section class="keyboard" id="keyboard" aria-label="Letter keyboard"></section>
     </main>
+    <footer>
+      <a href="https://github.com/prayush-gupta/Word-Guess#how-to-play">How to play</a>
+      <a href="https://github.com/prayush-gupta/Word-Guess">GitHub</a>
+      <a href="https://prayush-gupta.github.io/">All projects</a>
+    </footer>
   </div>
 
   <!-- Welcome / Setup Modal -->
@@ -875,6 +905,11 @@
           <button type="button" class="preset-chip" data-val="10">10 • Chill</button>
         </div>
         <input class="input" id="guessBudgetInput" type="number" min="1" max="15" value="5" />
+      </div>
+
+      <div class="field">
+        <label for="categoryInput">Standalone category</label>
+        <select class="input" id="categoryInput"></select>
       </div>
 
       <div class="field">
@@ -911,8 +946,9 @@
     </div>
   </div>
 
+  <script src="./words.js"></script>
   <script>
-    // Curated fallback word bank with progressive hints (used when API URL is empty)
+    // Emergency fallback for a missing export or a single-file copy.
     const WORD_BANK = [
       { word: "ALGORITHM", category: "Computing", hints: ["A step-by-step procedure for solving a problem.", "Every sorting method and search engine relies on one.", "Starts with A and ends with M (9 letters)."] },
       { word: "NEBULA", category: "Astronomy", hints: ["A vast interstellar cloud of dust and ionized gas.", "Often acts as a nursery where new stars are born.", "Famous examples include Orion and the Crab."] },
@@ -934,6 +970,43 @@
       { word: "VELOCITY", category: "Physics", hints: ["Describes both how fast something moves and in what direction.", "Unlike speed, it is a vector quantity.", "Measured in meters per second."] }
     ];
 
+    const groups = window.wordGroups || {};
+    const categoryNames = {
+      wordle: "Five-letter words", brainrot: "Internet slang",
+      capitals_of_countries: "World capitals", softwares: "Software",
+      pc_games: "PC games"
+    };
+    const categoryLabel = key => categoryNames[key] || key.replaceAll("_", " ").replace(/^./, c => c.toUpperCase());
+    const allWords = Object.entries(groups).flatMap(([category, words]) =>
+      words.map(word => ({ word, category: categoryLabel(category) }))
+    );
+
+    function chooseWord(category, previous) {
+      const pool = groups[category] || (allWords.length ? allWords : WORD_BANK);
+      let index = Math.floor(Math.random() * pool.length);
+      const entry = i => groups[category] ? {word: pool[i], category: categoryLabel(category)} : pool[i];
+      if (pool.length > 1 && entry(index).word.toUpperCase() === previous) {
+        index = (index + 1) % pool.length;
+      }
+      return entry(index);
+    }
+
+    // Match accented letters to the A–Z keyboard while retaining their spelling.
+    function letterKey(ch) {
+      const key = ch.normalize("NFD")[0];
+      return /^[A-Z]$/.test(key) ? key : "";
+    }
+
+    function localClue(index) {
+      const letters = [...state.keys];
+      const vowels = letters.filter(c => "AEIOU".includes(c)).length;
+      const hidden = [...new Set(letters.filter(c => !state.guessed.has(c)))];
+      if (index === 0) return `There are ${vowels} vowels (A, E, I, O, U) among ${letters.length} letters.`;
+      if (index === 1) return `The first letter is ${letters[0]} and the last is ${letters.at(-1)}.`;
+      const letter = hidden.find(c => c !== letters[0] && c !== letters.at(-1)) || hidden[0];
+      return `Look for ${letter} at letter position ${letters.indexOf(letter) + 1}.`;
+    }
+
     const KB_ROWS = [
       ["Q","W","E","R","T","Y","U","I","O","P"],
       ["A","S","D","F","G","H","J","K","L"],
@@ -945,6 +1018,8 @@
     const state = {
       playerName: "Sam",
       guessBudget: 5,
+      selectedCategory: "",
+      keys: "",
       apiUrl: document.body.dataset.api === "self" ? location.origin : "",
       theme: "editorial",
       soundOn: true,
@@ -1017,6 +1092,7 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return false;
         const parsed = JSON.parse(raw);
+        if (Object.hasOwn(groups, parsed.selectedCategory)) state.selectedCategory = parsed.selectedCategory;
         if (parsed.playerName) state.playerName = parsed.playerName;
         if (parsed.guessBudget) state.guessBudget = parsed.guessBudget;
         if (parsed.apiUrl !== undefined) state.apiUrl = parsed.apiUrl;
@@ -1034,6 +1110,7 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           playerName: state.playerName,
           guessBudget: state.guessBudget,
+          selectedCategory: state.selectedCategory,
           apiUrl: state.apiUrl,
           theme: state.theme,
           soundOn: state.soundOn,
@@ -1079,6 +1156,7 @@
           if (typeof data.word !== "string" || !/^[a-z]{2,15}$/i.test(data.word)) throw new Error();
           state.wordObj = data;
           state.word = data.word.toUpperCase();
+          state.keys = state.word;
           state.category = data.category || "English";
           state.live = true;
           state.status = "playing";
@@ -1092,13 +1170,12 @@
       }
 
       state.status = "playing";
-      // Avoid immediate repeat
-      const candidates = WORD_BANK.filter(w => w.word !== state.word);
-      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      const pick = chooseWord(state.selectedCategory, state.word);
       state.wordObj = pick;
       state.word = pick.word.toUpperCase();
+      state.keys = [...state.word].map(letterKey).join("");
       state.category = pick.category.toUpperCase();
-      el("modeTag").textContent = "LOCAL BANK • READY";
+      el("modeTag").textContent = allWords.length ? `${allWords.length.toLocaleString("en-US")} WORDS • OFFLINE` : "BACKUP BANK";
       renderAll();
     }
 
@@ -1113,7 +1190,7 @@
       }
 
       state.guessed.add(ch);
-      if (state.word.includes(ch)) {
+      if (state.keys.includes(ch)) {
         playTone("hit");
         showToast(`Hit! "${ch}" is in the word`);
       } else {
@@ -1155,14 +1232,13 @@
         state.hintBusy = false;
         if (state.status !== "playing") return renderHint();
       }
-      const pos = Math.min(index, state.word.length - 1);
-      state.hintsRevealed.push(clue || `Letter ${pos + 1} is ${state.word[pos]}.`);
+      state.hintsRevealed.push(clue || localClue(index));
       playTone("hint");
       renderHint();
     }
 
     function checkRoundEnd() {
-      const allRevealed = state.word.split("").every(ch => state.guessed.has(ch));
+      const allRevealed = state.keys.split("").every(ch => state.guessed.has(ch));
       const outOfGuesses = state.wrong.length >= state.guessBudget;
 
       if (allRevealed) {
@@ -1208,12 +1284,16 @@
 
       // Word tiles
       const row = el("wordRow");
+      row.classList.toggle("long", state.word.length > 12);
       row.style.setProperty("--letters", Math.min(9, state.word.length));
       row.innerHTML = "";
       state.word.split("").forEach((ch) => {
         const tile = document.createElement("div");
-        const isHit = state.guessed.has(ch);
-        if (isHit) {
+        const key = letterKey(ch);
+        if (!key) {
+          tile.className = "tile separator";
+          tile.textContent = ch;
+        } else if (state.guessed.has(key)) {
           tile.className = "tile revealed";
           tile.textContent = ch;
         } else if (state.status === "lost") {
@@ -1281,7 +1361,7 @@
           } else {
             let cls = "key";
             if (state.guessed.has(ch)) {
-              cls += state.word.includes(ch) ? " hit" : " miss";
+              cls += state.keys.includes(ch) ? " hit" : " miss";
             }
             btn.className = cls;
             btn.textContent = ch;
@@ -1317,6 +1397,7 @@
       el("playerInput").value = state.playerName;
       el("guessBudgetInput").value = state.guessBudget;
       el("apiInput").value = state.apiUrl;
+      el("categoryInput").value = state.selectedCategory;
       syncPresetChips(state.guessBudget);
       el("setupModal").classList.add("open");
       setTimeout(() => el("playerInput").focus(), 40);
@@ -1400,6 +1481,7 @@
       const name = el("playerInput").value.trim() || "Player";
       const budget = Math.min(15, Math.max(1, parseInt(el("guessBudgetInput").value, 10) || 5));
       if (!el("apiInput").reportValidity()) return;
+      state.selectedCategory = el("categoryInput").value;
       state.playerName = name;
       state.guessBudget = budget;
       state.apiUrl = el("apiInput").value.trim();
@@ -1438,6 +1520,11 @@
     });
 
     // Boot
+    const categorySelect = el("categoryInput");
+    categorySelect.add(new Option(allWords.length ? "All categories" : "Backup bank", ""));
+    for (const [key, words] of Object.entries(groups)) {
+      categorySelect.add(new Option(`${categoryLabel(key)} (${words.length.toLocaleString("en-US")})`, key));
+    }
     const hadSaved = loadSavedPrefs();
     startNewRound();
     if (!hadSaved) openSetup();

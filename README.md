@@ -1,101 +1,85 @@
 # Word Guess
 
-A word-guessing game where players guess a random word character-by-character, with optional AI-generated hints.
+[Play Word Guess](https://prayush-gupta.github.io/Word-Guess/) · [How to play](#how-to-play) · [Run locally](#run-locally) · [Refresh the word list](#refresh-the-word-list) · [All projects](https://prayush-gupta.github.io/)
 
-## Play in a browser
+Guess a word or phrase one letter at a time. Play with **15,812 English entries across 14 categories** in your browser, or run the Python game in a terminal.
 
-Open [docs/index.html](docs/index.html) in a browser or run
-`python3 -m http.server 8080 --directory docs` and visit [localhost](http://localhost:8080/).
-Leave the backend URL blank to play with the 18 built-in words and three clues per word.
-The page works offline with system fonts. Press a letter or tap the keyboard to guess.
-Only misses count against the budget. Press `~` for a clue and Enter after a round to play again.
-The browser keeps preferences and the last 50 results across players when storage is available.
+![An animal puzzle with two E tiles revealed, one miss and a vowel clue](docs/preview.png)
 
-### Publish with GitHub Pages
+## How to play
 
-After pushing these changes to the branch you want to publish, open **Settings → Pages**
-in the Word-Guess repository. Choose **Deploy from a branch**, select the branch
-(currently `2026-02-06-dcn8`) and **/docs**, then save. Once deployed, check
-[the game page](https://prayush-gupta.github.io/Word-Guess/) in a fresh browser session.
-Only the contents of `docs/` are needed. Keep credentials and databases outside that folder.
+1. Choose a name and a miss limit from 1 to 15. Try **5 • Classic** and **Animals** for a first round. Leave the backend URL blank.
+2. Type a letter or tap the on-screen keyboard. Every matching tile flips over. Only distinct wrong letters cost a guess.
+3. Tap **Hint** or press `~` for the vowel count, the first and last letters, then the position of a hidden letter.
+4. Solve the puzzle before you run out of guesses. Press Enter after a round to play again. Select your name to change categories.
 
-### Optional local Python server
+Spaces, digits and punctuation appear automatically. Guess **E** to reveal **É**. Stats show the current player's results from the last 50 rounds stored in this browser.
 
-From the repository root, run `uv sync --extra web` and then
-`uv run --extra web uvicorn word_guess.web_server:app`. Visit
-[the local game](http://127.0.0.1:8000/). Export `DATABASE_URL` before starting
-to use a populated English word table (see Setup below). The page defaults to
-the local API when configured and falls back to the built-in bank if unavailable.
-Eligible database words have 2–15 ASCII letters. Set `GEMINI_API_KEY` or
-`GOOGLE_API_KEY` on the server to request a first clue from Gemini.
-Letter-based clues work without a key. Results stay in the browser.
+## Choose a category
 
-GitHub Pages serves static files only. To connect it to a separate backend,
-use a trusted HTTPS URL in player settings. The server allows requests from
-`https://prayush-gupta.github.io`. Keep the example API local unless you add
-access controls and rate limits for paid requests.
+**All categories** draws from the entire English list. Most entries have five letters, so choose a specific category for more variety.
 
-## Terminal game
+| Category | Entries | Category | Entries |
+| --- | ---: | --- | ---: |
+| Five-letter words | 14,855 | Sports | 71 |
+| Countries | 191 | Internet slang | 48 |
+| World capitals | 191 | Programming languages | 47 |
+| Animals | 118 | Birds | 35 |
+| Games | 87 | Console games | 8 |
+| Companies | 78 | Mobile games | 8 |
+| Software | 72 | PC games | 3 |
 
-### Sample round
+## Run locally
 
-```text
-Welcome to the Word Guessing Game!
-What is your name? Sam
-How many guesses would you like to have? 5
-…
-Press ~ for a hint
-Enter a letter: a
+| Version | Word source | Hints | Results |
+| --- | --- | --- | --- |
+| [Browser game](https://prayush-gupta.github.io/Word-Guess/) | Bundled English snapshot | Three offline clues | Browser storage |
+| Local FastAPI server | Configured database, with browser fallback | Optional Gemini first clue | Browser storage |
+| Python terminal | Database, fruit API or random word API | Optional Gemini | SQLAlchemy |
+
+### Browser
+
+Download the [repository](https://github.com/prayush-gupta/Word-Guess) and open `docs/index.html` with `docs/words.js` alongside it. The game works offline with system fonts. If the word file is missing, **Backup bank** indicates that only the original 18 puzzles are available.
+
+To serve the game at [localhost:8080](http://localhost:8080/), run this command from the project root.
+
+```sh
+python3 -m http.server 8080 --directory docs
 ```
 
-Enter a single letter at a time. Use `~` for a hint when the provider is configured. The game uses a Unix-style terminal for single-key input.
+### Python terminal
 
-[Setup](#setup) · [More projects](https://prayush-gupta.github.io/)
+Use Python 3.11 or newer and [uv](https://docs.astral.sh/uv/). On macOS or Linux, run the following from the project root.
 
-## Project structure
-
-```
-Word-Guess/
-├── docs/index.html          # Standalone game and GitHub Pages source
-├── src/
-│   └── word_guess/          # Main package
-│       ├── __init__.py      # Version & public API
-│       ├── __main__.py      # Entry point (python -m word_guess)
-│       ├── config.py        # Settings from environment
-│       ├── database.py      # Engine, session, persistence
-│       ├── game_engine.py   # Game flow and round logic
-│       ├── hint_generator.py
-│       ├── user_interaction.py
-│       ├── web_server.py    # Optional FastAPI endpoints
-│       ├── words_generator.py
-│       └── models/
-│           └── __init__.py  # SQLAlchemy models
-├── scripts/                 # One-off tools (not part of the game)
-│   ├── raw_data_upload_to_db.py
-│   └── query_db.py
-├── .env.example
-├── pyproject.toml
-└── README.md
+```sh
+uv sync
+export DATABASE_URL=sqlite:///word_guess.db
+uv run word-guess
 ```
 
-## Setup
+The terminal creates tables on startup. Choose **Anything** or **Fruits** for an online round with an empty database. Choose **Local DB** when the word table is populated. Run `uv run python scripts/query_db.py` to check row counts. Set `GEMINI_API_KEY` or `GOOGLE_API_KEY` in the shell for AI hints.
 
-- **Python**: 3.11+
-- Copy `.env.example` to `.env` and set `DATABASE_URL` (e.g. PostgreSQL or SQLite).
-- Install in editable mode: `pip install -e .` or `uv sync`, then run from the project root.
+### Optional FastAPI server
 
-For a local SQLite database, use `DATABASE_URL=sqlite:///word-guess.db`. The game creates tables at startup. The database word source needs a populated word list. See the scripts below.
+```sh
+export DATABASE_URL=sqlite:///word_guess.db
+uv run --extra web uvicorn word_guess.web_server:app
+```
 
-## Run the game
+Open [the local game](http://127.0.0.1:8000/) or [interactive API docs](http://127.0.0.1:8000/docs). The server selects English words of 2–15 ASCII letters from the database. The category picker applies to standalone play. Clear the backend URL in player settings to switch back.
 
-- From project root (with package installed):
-  - `word-guess`
-  - or `python -m word_guess`
-- Ensure `DATABASE_URL` (and Google AI key for hints, if required) are set.
+Keep API keys on the server. Use only a trusted HTTPS backend with the hosted game. Add authentication and rate limits before exposing paid hint requests publicly.
 
-## Scripts
+## Refresh the word list
 
-- **Upload words to DB**: `python scripts/raw_data_upload_to_db.py`
-- **Query DB**: `python scripts/query_db.py`
+The [import script](scripts/raw_data_upload_to_db.py) identifies the original source as the [KushCreates Random Words API](https://random-words-api.kushcreates.com/api). The browser uses a static snapshot of the same English rows used by the terminal's database mode.
 
-Run scripts from the project root after installing the package so `word_guess` is importable.
+Run the [exporter](scripts/export_words.py) against a populated SQLite database. It uses only the Python standard library.
+
+```sh
+python3 scripts/export_words.py /path/to/word_guess.db
+```
+
+The exporter opens SQLite read-only and selects only `category` and `word` from `master_words_kushcreates` where `language = 'en'`. It writes [docs/words.js](docs/words.js). Player records and credentials stay out of the export. The word list is public and inspectable in the browser.
+
+GitHub Pages publishes `/docs` from the default branch, `2026-02-06-dcn8`. Review the generated file, update the counts above and in the page metadata if needed, then push the changes to refresh the live game.
