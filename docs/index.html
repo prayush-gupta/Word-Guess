@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="editorial">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Word Guess — Tactile Word Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-display: 'Space Grotesk', var(--font-sans);
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 22px;
+      --transition: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    /* Editorial Light Theme */
+    [data-theme="editorial"] {
+      --bg: #f6f4ef;
+      --bg-elevated: #ffffff;
+      --bg-subtle: #ebe7de;
+      --border: #dcd6c8;
+      --border-strong: #bfb7a5;
+      --text: #191815;
+      --text-muted: #6b665b;
+      --accent: #22543d;
+      --accent-soft: #e6f2ec;
+      --accent-text: #ffffff;
+      --hit: #16a34a;
+      --hit-bg: #dcfce7;
+      --hit-border: #86efac;
+      --miss: #9ca3af;
+      --miss-bg: #e5e2da;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --hint: #b45309;
+      --hint-bg: #fef3c7;
+      --hint-border: #fcd34d;
+      --key-bg: #ffffff;
+      --key-shadow: #cfc8b8;
+      --tile-shadow: 0 4px 0 #d9d3c5;
+      --card-shadow: 0 18px 45px -20px rgba(25, 24, 21, 0.16);
+    }
+
+    /* Phosphor Terminal Dark Theme */
+    [data-theme="terminal"] {
+      --bg: #0c0f12;
+      --bg-elevated: #14191f;
+      --bg-subtle: #1c232b;
+      --border: #27313c;
+      --border-strong: #394857;
+      --text: #eef3f7;
+      --text-muted: #8b9bb0;
+      --accent: #34d399;
+      --accent-soft: rgba(52, 211, 153, 0.12);
+      --accent-text: #062117;
+      --hit: #34d399;
+      --hit-bg: rgba(52, 211, 153, 0.16);
+      --hit-border: rgba(52, 211, 153, 0.45);
+      --miss: #566374;
+      --miss-bg: #171d24;
+      --danger: #f87171;
+      --danger-bg: rgba(248, 113, 113, 0.15);
+      --hint: #fbbf24;
+      --hint-bg: rgba(251, 191, 36, 0.12);
+      --hint-border: rgba(251, 191, 36, 0.35);
+      --key-bg: #1d252e;
+      --key-shadow: #090c0f;
+      --tile-shadow: 0 4px 0 #07090b;
+      --card-shadow: 0 22px 50px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      transition: background var(--transition), color var(--transition);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle dot grid texture */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(var(--border) 1px, transparent 1px);
+      background-size: 24px 24px;
+      opacity: 0.45;
+      z-index: 0;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 16px 18px 28px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--card-shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: var(--accent-text);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.04em;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn, .icon-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      transition: transform 100ms ease, border-color var(--transition), background var(--transition);
+    }
+
+    .icon-btn { padding: 7px 9px; }
+
+    .pill-btn:hover, .icon-btn:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .pill-btn:active, .icon-btn:active { transform: translateY(1px); }
+
+    .player-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--hit);
+    }
+
+    /* Main Stage */
+    .stage {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    /* Status Bar */
+    .status-panel {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .lives-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .lives-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .lives-pips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pip {
+      width: 22px;
+      height: 8px;
+      border-radius: 99px;
+      background: var(--hit);
+      transition: background 240ms ease, transform 240ms ease, opacity 240ms ease;
+    }
+
+    .pip.used {
+      background: var(--danger);
+      opacity: 0.25;
+      transform: scaleY(0.75);
+    }
+
+    .category-badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid transparent;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    /* Word Tile Board */
+    .board-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 30px 18px 24px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .word-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 9px;
+      max-width: 100%;
+    }
+
+    .tile {
+      width: clamp(40px, 8.2vw, 60px);
+      height: clamp(50px, 10vw, 70px);
+      border-radius: 12px;
+      border: 2px solid var(--border-strong);
+      background: var(--bg);
+      box-shadow: var(--tile-shadow);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: clamp(22px, 4.5vw, 31px);
+      font-weight: 700;
+      text-transform: uppercase;
+      user-select: none;
+      transition: transform 220ms ease, background 220ms ease, border-color 220ms ease, color 220ms ease;
+    }
+
+    .tile.revealed {
+      background: var(--hit-bg);
+      border-color: var(--hit);
+      color: var(--hit);
+      animation: popIn 280ms cubic-bezier(0.2, 1.3, 0.4, 1);
+    }
+
+    .tile.missed-reveal {
+      background: var(--danger-bg);
+      border-color: var(--danger);
+      color: var(--danger);
+      animation: popIn 280ms ease;
+    }
+
+    .tile.blank::after {
+      content: "";
+      width: 44%;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--border-strong);
+      margin-top: 18px;
+    }
+
+    .board-card.shake {
+      animation: shake 340ms ease;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.82) rotateX(35deg); }
+      65% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    /* Toast / Wrong Letters */
+    .feedback-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      gap: 12px;
+      min-height: 28px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .wrong-tray {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .wrong-chip {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--danger-bg);
+      color: var(--danger);
+      text-decoration: line-through;
+    }
+
+    .toast {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      opacity: 0;
+      transition: opacity 180ms ease;
+    }
+
+    .toast.visible { opacity: 1; }
+
+    /* AI Hint Box */
+    .hint-box {
+      width: 100%;
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border-strong);
+      background: var(--bg-subtle);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: background var(--transition), border-color var(--transition);
+    }
+
+    .hint-box.active {
+      border-style: solid;
+      border-color: var(--hint-border);
+      background: var(--hint-bg);
+    }
+
+    .hint-content {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    .hint-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--hint);
+    }
+
+    .hint-btn {
+      appearance: none;
+      border: 1px solid var(--hint-border);
+      background: var(--bg-elevated);
+      color: var(--hint);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 100ms ease, opacity 160ms ease;
+    }
+
+    .hint-btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .hint-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .kbd {
+      display: inline-grid;
+      place-items: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 5px;
+      border: 1px solid currentColor;
+      font-size: 11px;
+      line-height: 1;
+    }
+
+    /* End-of-round Banner */
+    .result-banner {
+      width: 100%;
+      padding: 16px 18px;
+      border-radius: var(--radius-md);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      animation: popIn 250ms ease;
+    }
+
+    .result-banner.show { display: flex; }
+    .result-banner.win { background: var(--hit-bg); border: 1px solid var(--hit-border); }
+    .result-banner.lose { background: var(--danger-bg); border: 1px solid var(--danger); }
+
+    .result-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .result-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .primary-btn {
+      appearance: none;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 100ms ease, filter 150ms ease;
+    }
+
+    .primary-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .primary-btn:active { transform: translateY(1px); }
+
+    /* Keyboard */
+    .keyboard {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      user-select: none;
+    }
+
+    .kb-row {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .key {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--key-bg);
+      color: var(--text);
+      box-shadow: 0 3px 0 var(--key-shadow);
+      border-radius: 9px;
+      height: 48px;
+      min-width: 32px;
+      flex: 1;
+      max-width: 52px;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 70ms ease, box-shadow 70ms ease, background 180ms ease, color 180ms ease, opacity 180ms ease;
+    }
+
+    .key:hover:not(:disabled) { border-color: var(--border-strong); }
+
+    .key:active:not(:disabled), .key.pressed {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--key-shadow);
+    }
+
+    .key.hit {
+      background: var(--hit-bg);
+      border-color: var(--hit);
+      color: var(--hit);
+      box-shadow: none;
+      transform: translateY(2px);
+    }
+
+    .key.miss {
+      background: var(--miss-bg);
+      color: var(--miss);
+      border-color: transparent;
+      box-shadow: none;
+      opacity: 0.52;
+      transform: translateY(2px);
+    }
+
+    .key.wide {
+      max-width: 82px;
+      font-size: 12px;
+      padding: 0 10px;
+      background: var(--hint-bg);
+      border-color: var(--hint-border);
+      color: var(--hint);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 12, 15, 0.58);
+      backdrop-filter: blur(6px);
+      display: none;
+      place-items: center;
+      padding: 18px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: grid; }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: 0 28px 65px -18px rgba(0,0,0,0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      animation: popIn 220ms ease;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .modal-desc {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .field label {
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .input {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      outline: none;
+    }
+
+    .input:focus { border-color: var(--accent); }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .preset-chip {
+      padding: 9px 6px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .preset-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 250px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .history-word {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-win { color: var(--hit); font-weight: 700; font-family: var(--font-mono); font-size: 12px; }
+    .badge-lose { color: var(--danger); font-weight: 700; font-family: var(--font-mono); font-size: 12px; }
+
+    @media (max-width: 540px) {
+      .app { padding: 10px 10px 18px; gap: 12px; }
+      .board-card { padding: 22px 12px 16px; }
+      .key { height: 44px; font-size: 14px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .status-panel { grid-template-columns: 1fr; }
+      .category-badge { justify-self: start; }
+    }
+    h1 { margin: 0; }
+    #playerLabel { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .modal { max-height: 92dvh; overflow-y: auto; }
+    .history-item { overflow-wrap: anywhere; }
+    .word-row { width: 100%; }
+    .tile { min-width: 0; }
+    @media (max-width: 720px) {
+      .topbar { flex-direction: column; align-items: stretch; }
+      .topbar-actions { justify-content: space-between; }
+      .key { min-width: 0; padding: 0; }
+      .key.wide { flex: 2; padding: 0; }
+      .kb-row { gap: 4px; }
+      .word-row { gap: 4px; }
+      .tile { width: min(46px, calc((100% + 4px) / var(--letters) - 4px)); border-radius: 7px; }
+      .feedback-row { flex-wrap: wrap; gap: 4px; }
+    }
+    @media (max-width: 440px) {
+      .preset-grid { grid-template-columns: repeat(2, 1fr); }
+      .topbar { padding: 10px 8px; }
+      .pill-btn { padding: 7px 8px; min-height: 36px; justify-content: center; }
+      #playerLabel { max-width: 16vw; }
+      .result-banner.show { flex-direction: column; }
+    }
+    @media (max-width: 360px) {
+      .topbar-actions { gap: 3px; }
+      .topbar-actions button { padding-inline: 5px; font-size: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body data-api="">
+  <div class="app">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">W_</div>
+        <div>
+          <h1 class="brand-title">Word Guess</h1>
+          <div class="brand-sub" id="modeTag">LOCAL BANK • READY</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="pill-btn" id="playerBtn" title="Change player or guess budget">
+          <span class="player-dot"></span>
+          <span id="playerLabel">Sam</span>
+        </button>
+        <button class="icon-btn" id="statsBtn" title="Stats & Match History" aria-label="Stats">📊</button>
+        <button class="icon-btn" id="soundBtn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button class="icon-btn" id="themeBtn" title="Switch Theme" aria-label="Switch Theme">🌗</button>
+        <button class="pill-btn" id="newRoundBtn">New Word</button>
+      </div>
+    </header>
+
+    <!-- Main Game Stage -->
+    <main class="stage">
+      <section class="status-panel">
+        <div class="lives-wrap">
+          <div class="lives-label">
+            <span>Guesses Remaining</span>
+            <strong id="guessesText" style="font-family:var(--font-mono); color:var(--text);">5 / 5</strong>
+          </div>
+          <div class="lives-pips" id="livesPips"></div>
+        </div>
+        <div class="category-badge" id="categoryBadge">CATEGORY: SCIENCE</div>
+      </section>
+
+      <section class="board-card" id="boardCard">
+        <div class="word-row" id="wordRow" aria-live="polite"></div>
+
+        <div class="feedback-row">
+          <div class="wrong-tray" id="wrongTray">
+            <span>Misses:</span>
+            <span id="noMisses" style="font-family:var(--font-mono); opacity:0.6;">none yet</span>
+          </div>
+          <div class="toast" id="toast">Press any letter A–Z</div>
+        </div>
+
+        <div class="hint-box" id="hintBox">
+          <div class="hint-content">
+            <span class="hint-kicker" id="hintKicker">Hints • 0 / 3 Used</span>
+            <span id="hintText" aria-live="polite">Stuck? Press <strong>~</strong> or tap Hint for a progressive clue.</span>
+          </div>
+          <button class="hint-btn" id="hintBtn">
+            <span class="kbd">~</span>
+            <span>Hint</span>
+          </button>
+        </div>
+
+        <div class="result-banner" id="resultBanner" role="status">
+          <div>
+            <div class="result-title" id="resultTitle">You solved it!</div>
+            <div class="result-sub" id="resultSub">Nice deduction.</div>
+          </div>
+          <button class="primary-btn" id="playAgainBtn">Play Again <span class="kbd">↵</span></button>
+        </div>
+      </section>
+
+      <!-- On-Screen Keyboard -->
+      <section class="keyboard" id="keyboard" aria-label="Letter keyboard"></section>
+    </main>
+  </div>
+
+  <!-- Welcome / Setup Modal -->
+  <div class="modal-backdrop" id="setupModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Welcome to Word Guess</h2>
+          <p class="modal-desc">Guess the hidden word character-by-character. Press <code>~</code> or tap Hint for up to three clues.</p>
+        </div>
+        <button class="icon-btn" id="closeSetupBtn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="field">
+        <label for="playerInput">What is your name?</label>
+        <input class="input" id="playerInput" type="text" maxlength="24" placeholder="e.g. Sam" />
+      </div>
+
+      <div class="field">
+        <label for="guessBudgetInput">How many misses are allowed?</label>
+        <div class="preset-grid" id="presetGrid">
+          <button type="button" class="preset-chip" data-val="3">3 • Hard</button>
+          <button type="button" class="preset-chip active" data-val="5">5 • Classic</button>
+          <button type="button" class="preset-chip" data-val="7">7 • Relaxed</button>
+          <button type="button" class="preset-chip" data-val="10">10 • Chill</button>
+        </div>
+        <input class="input" id="guessBudgetInput" type="number" min="1" max="15" value="5" />
+      </div>
+
+      <div class="field">
+        <label for="apiInput">Optional Python Backend URL (blank = offline mode)</label>
+        <input class="input" id="apiInput" type="url" placeholder="http://127.0.0.1:8000" />
+      </div>
+
+      <button class="primary-btn" id="saveSetupBtn" style="justify-content:center;">Start Playing</button>
+    </div>
+  </div>
+
+  <!-- Stats & History Modal -->
+  <div class="modal-backdrop" id="statsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Player Record</h2>
+          <p class="modal-desc" id="statsSubtitle">Local session log</p>
+        </div>
+        <button class="icon-btn" id="closeStatsBtn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-val" id="stPlayed">0</div><div class="stat-lbl">Played</div></div>
+        <div class="stat-card"><div class="stat-val" id="stWinRate">0%</div><div class="stat-lbl">Win Rate</div></div>
+        <div class="stat-card"><div class="stat-val" id="stStreak">0</div><div class="stat-lbl">Streak</div></div>
+        <div class="stat-card"><div class="stat-val" id="stHints">0</div><div class="stat-lbl">Avg Hints</div></div>
+      </div>
+
+      <div class="field">
+        <label>Recent Rounds</label>
+        <div class="history-list" id="historyList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Curated fallback word bank with progressive hints (used when API URL is empty)
+    const WORD_BANK = [
+      { word: "ALGORITHM", category: "Computing", hints: ["A step-by-step procedure for solving a problem.", "Every sorting method and search engine relies on one.", "Starts with A and ends with M (9 letters)."] },
+      { word: "NEBULA", category: "Astronomy", hints: ["A vast interstellar cloud of dust and ionized gas.", "Often acts as a nursery where new stars are born.", "Famous examples include Orion and the Crab."] },
+      { word: "PENDULUM", category: "Physics", hints: ["A suspended weight that swings freely back and forth.", "Used historically inside grandfather clocks to keep time.", "Galileo studied how its period depends on length."] },
+      { word: "OBSIDIAN", category: "Geology", hints: ["A naturally occurring volcanic glass.", "Forms when lava cools rapidly with minimal crystal growth.", "Jet-black and famously sharper than steel when fractured."] },
+      { word: "SYMPHONY", category: "Music", hints: ["An extended musical composition for a full orchestra.", "Typically structured across four distinct movements.", "Beethoven famously composed nine of them."] },
+      { word: "LABYRINTH", category: "Mythology", hints: ["An intricate, confusing structure of winding paths.", "In Greek myth, built by Daedalus on Crete.", "A single-path maze designed to hold the Minotaur."] },
+      { word: "CATALYST", category: "Chemistry", hints: ["Speeds up a reaction without being consumed itself.", "Lowers the activation energy required for change.", "Enzymes act as biological versions of this."] },
+      { word: "MONOLITH", category: "Architecture", hints: ["A geological feature or monument formed from a single massive stone.", "Derived from Greek words meaning 'single' and 'stone'.", "Famous in 2001: A Space Odyssey."] },
+      { word: "CIPHER", category: "Cryptography", hints: ["A method for transforming readable text into secret code.", "Caesar used a simple letter-shift version of this.", "Differs from a code by operating on individual characters."] },
+      { word: "HORIZON", category: "Nature", hints: ["The apparent line where Earth's surface meets the sky.", "Moves farther away as you climb to higher altitude.", "Where the sun appears to rise and set."] },
+      { word: "SOLSTICE", category: "Astronomy", hints: ["Occurs twice a year when the sun reaches its highest or lowest arc.", "Marks the longest day of summer or shortest day of winter.", "Comes from Latin for 'sun stands still'."] },
+      { word: "QUARTZ", category: "Geology", hints: ["One of the most abundant minerals in Earth's crust.", "Vibrates at a precise frequency inside modern wristwatches.", "A six-sided crystal composed of silicon dioxide."] },
+      { word: "PRISM", category: "Optics", hints: ["A transparent geometric solid with flat polished faces.", "Refracts white light into a rainbow spectrum.", "Pink Floyd featured one on an iconic album cover."] },
+      { word: "VORTEX", category: "Physics", hints: ["A region in a fluid where flow revolves around an axis line.", "Seen in whirlpools, tornadoes, and draining bathtubs.", "Starts with V and has 6 letters."] },
+      { word: "LANTERN", category: "Objects", hints: ["A portable lamp enclosed by glass or paper.", "Carried outdoors to light paths at night.", "Often lit during festivals and hung by a handle."] },
+      { word: "TERRAIN", category: "Geography", hints: ["The physical stretch and slope of a tract of land.", "Hikers and pilots check maps of this before traveling.", "Includes valleys, ridges, and plateaus."] },
+      { word: "PARADOX", category: "Logic", hints: ["A statement that seems self-contradictory yet might hold truth.", "'This statement is false' is a classic example.", "Wait—can an omnipotent being lift an unliftable rock?"] },
+      { word: "VELOCITY", category: "Physics", hints: ["Describes both how fast something moves and in what direction.", "Unlike speed, it is a vector quantity.", "Measured in meters per second."] }
+    ];
+
+    const KB_ROWS = [
+      ["Q","W","E","R","T","Y","U","I","O","P"],
+      ["A","S","D","F","G","H","J","K","L"],
+      ["Z","X","C","V","B","N","M","~"]
+    ];
+
+    const STORAGE_KEY = "word_guess_state_v1";
+
+    const state = {
+      playerName: "Sam",
+      guessBudget: 5,
+      apiUrl: document.body.dataset.api === "self" ? location.origin : "",
+      theme: "editorial",
+      soundOn: true,
+      history: [],
+      // Active round
+      wordObj: null,
+      word: "",
+      category: "",
+      guessed: new Set(),
+      wrong: [],
+      hintsRevealed: [],
+      hintBusy: false,
+      status: "playing" // playing | won | lost
+    };
+
+    // Tiny Web Audio synth for crisp tactile feedback
+    let audioCtx = null;
+    function playTone(type) {
+      if (!state.soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === "hit") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.08);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.start(now); osc.stop(now + 0.12);
+        } else if (type === "miss") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.exponentialRampToValueAtTime(135, now + 0.12);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now); osc.stop(now + 0.14);
+        } else if (type === "hint") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.start(now); osc.stop(now + 0.16);
+        } else if (type === "win") {
+          [523, 659, 784, 1046].forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = "triangle";
+            o.connect(g); g.connect(audioCtx.destination);
+            const t = now + idx * 0.07;
+            o.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.08, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+            o.start(t); o.stop(t + 0.22);
+          });
+        }
+      } catch (_) {}
+    }
+
+    // DOM refs
+    const el = (id) => document.getElementById(id);
+
+    function loadSavedPrefs() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed.playerName) state.playerName = parsed.playerName;
+        if (parsed.guessBudget) state.guessBudget = parsed.guessBudget;
+        if (parsed.apiUrl !== undefined) state.apiUrl = parsed.apiUrl;
+        if (parsed.theme) state.theme = parsed.theme;
+        if (typeof parsed.soundOn === "boolean") state.soundOn = parsed.soundOn;
+        if (Array.isArray(parsed.history)) state.history = parsed.history;
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function savePrefs() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          playerName: state.playerName,
+          guessBudget: state.guessBudget,
+          apiUrl: state.apiUrl,
+          theme: state.theme,
+          soundOn: state.soundOn,
+          history: state.history.slice(0, 50)
+        }));
+      } catch { /* Storage may be disabled. */ }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = el("toast");
+      t.textContent = msg;
+      t.classList.add("visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("visible"), 1900);
+    }
+
+    let roundId = 0;
+    async function startNewRound() {
+      const current = ++roundId;
+      state.hintBusy = false;
+      state.live = false;
+      state.guessed = new Set();
+      state.wrong = [];
+      state.hintsRevealed = [];
+      state.status = "loading";
+      el("modeTag").textContent = "LOADING WORD…";
+      el("hintBtn").disabled = true;
+      renderKeyboard();
+      el("resultBanner").className = "result-banner";
+
+      if (state.apiUrl) {
+        try {
+          const res = await fetch(`${state.apiUrl.replace(/\/$/, "")}/api/round/start`, {
+            method: "POST",
+            signal: AbortSignal.timeout(8000),
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ player_name: state.playerName, max_guesses: state.guessBudget })
+          });
+          if (!res.ok) throw new Error();
+          const data = await res.json();
+          if (current !== roundId) return;
+          if (typeof data.word !== "string" || !/^[a-z]{2,15}$/i.test(data.word)) throw new Error();
+          state.wordObj = data;
+          state.word = data.word.toUpperCase();
+          state.category = data.category || "English";
+          state.live = true;
+          state.status = "playing";
+          el("modeTag").textContent = "API CONNECTED • LIVE";
+          renderAll();
+          return;
+        } catch {
+          if (current !== roundId) return;
+          showToast("Backend unavailable — using local word bank");
+        }
+      }
+
+      state.status = "playing";
+      // Avoid immediate repeat
+      const candidates = WORD_BANK.filter(w => w.word !== state.word);
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      state.wordObj = pick;
+      state.word = pick.word.toUpperCase();
+      state.category = pick.category.toUpperCase();
+      el("modeTag").textContent = "LOCAL BANK • READY";
+      renderAll();
+    }
+
+    function guessLetter(rawChar) {
+      if (state.status !== "playing") return;
+      const ch = rawChar.toUpperCase();
+      if (!/^[A-Z]$/.test(ch)) return;
+
+      if (state.guessed.has(ch)) {
+        showToast(`Already guessed "${ch}"`);
+        return;
+      }
+
+      state.guessed.add(ch);
+      if (state.word.includes(ch)) {
+        playTone("hit");
+        showToast(`Hit! "${ch}" is in the word`);
+      } else {
+        state.wrong.push(ch);
+        playTone("miss");
+        const board = el("boardCard");
+        board.classList.remove("shake");
+        void board.offsetWidth;
+        board.classList.add("shake");
+        showToast(`No "${ch}"`);
+      }
+
+      checkRoundEnd();
+      renderAll();
+    }
+
+    async function requestHint() {
+      if (state.status !== "playing" || state.hintBusy) return;
+
+      const current = roundId;
+      const index = state.hintsRevealed.length;
+      if (index >= 3) return;
+      let clue = state.wordObj.hints?.[index];
+      if (state.live) {
+        state.hintBusy = true;
+        renderHint();
+        try {
+          const res = await fetch(state.apiUrl.replace(/\/$/, "") + "/api/round/hint", {
+            method: "POST",
+            signal: AbortSignal.timeout(10000),
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              word: state.word, revealed_letters: [...state.guessed], hint_index: index
+            })
+          });
+          if (res.ok) clue = (await res.json()).hint || clue;
+        } catch { /* Fall back to a letter clue. */ }
+        if (current !== roundId) return;
+        state.hintBusy = false;
+        if (state.status !== "playing") return renderHint();
+      }
+      const pos = Math.min(index, state.word.length - 1);
+      state.hintsRevealed.push(clue || `Letter ${pos + 1} is ${state.word[pos]}.`);
+      playTone("hint");
+      renderHint();
+    }
+
+    function checkRoundEnd() {
+      const allRevealed = state.word.split("").every(ch => state.guessed.has(ch));
+      const outOfGuesses = state.wrong.length >= state.guessBudget;
+
+      if (allRevealed) {
+        state.status = "won";
+        playTone("win");
+        recordResult("won");
+      } else if (outOfGuesses) {
+        state.status = "lost";
+        recordResult("lost");
+      }
+    }
+
+    function recordResult(outcome) {
+      state.history.unshift({
+        player: state.playerName,
+        word: state.word,
+        outcome,
+        wrongCount: state.wrong.length,
+        budget: state.guessBudget,
+        hintsUsed: state.hintsRevealed.length,
+        at: new Date().toISOString()
+      });
+      state.history.length = Math.min(state.history.length, 50);
+      savePrefs();
+    }
+
+    function renderAll() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      el("playerLabel").textContent = state.playerName;
+      el("soundBtn").textContent = state.soundOn ? "🔊" : "🔇";
+      el("categoryBadge").textContent = `CATEGORY: ${state.category}`;
+
+      // Guesses remaining
+      const left = Math.max(0, state.guessBudget - state.wrong.length);
+      el("guessesText").textContent = `${left} / ${state.guessBudget}`;
+      const pips = el("livesPips");
+      pips.innerHTML = "";
+      for (let i = 0; i < state.guessBudget; i++) {
+        const pip = document.createElement("span");
+        pip.className = "pip" + (i >= left ? " used" : "");
+        pips.appendChild(pip);
+      }
+
+      // Word tiles
+      const row = el("wordRow");
+      row.style.setProperty("--letters", Math.min(9, state.word.length));
+      row.innerHTML = "";
+      state.word.split("").forEach((ch) => {
+        const tile = document.createElement("div");
+        const isHit = state.guessed.has(ch);
+        if (isHit) {
+          tile.className = "tile revealed";
+          tile.textContent = ch;
+        } else if (state.status === "lost") {
+          tile.className = "tile missed-reveal";
+          tile.textContent = ch;
+        } else {
+          tile.className = "tile blank";
+        }
+        row.appendChild(tile);
+      });
+
+      // Wrong letters tray
+      const tray = el("wrongTray");
+      tray.innerHTML = "<span>Misses:</span>";
+      if (state.wrong.length === 0) {
+        const span = document.createElement("span");
+        span.style.cssText = "font-family:var(--font-mono); opacity:0.6;";
+        span.textContent = "none yet";
+        tray.appendChild(span);
+      } else {
+        state.wrong.forEach((ch) => {
+          const chip = document.createElement("span");
+          chip.className = "wrong-chip";
+          chip.textContent = ch;
+          tray.appendChild(chip);
+        });
+      }
+
+      renderHint();
+      renderKeyboard();
+      renderResultBanner();
+    }
+
+    function renderHint() {
+      const box = el("hintBox");
+      const maxHints = 3;
+      el("hintKicker").textContent = `Hints • ${state.hintsRevealed.length} / ${maxHints} Used`;
+      if (state.hintsRevealed.length > 0) {
+        box.classList.add("active");
+        el("hintText").textContent = state.hintsRevealed[state.hintsRevealed.length - 1];
+      } else {
+        box.classList.remove("active");
+        el("hintText").innerHTML = 'Stuck? Press <strong>~</strong> or tap Hint for a progressive clue.';
+      }
+      if (state.hintBusy) el("hintText").textContent = "Getting a clue…";
+      el("hintBtn").disabled = state.status !== "playing" || state.hintBusy || state.hintsRevealed.length >= maxHints;
+      const key = document.querySelector(".key.wide");
+      if (key) key.disabled = el("hintBtn").disabled;
+    }
+
+    function renderKeyboard() {
+      const kb = el("keyboard");
+      kb.innerHTML = "";
+      KB_ROWS.forEach((rowChars) => {
+        const row = document.createElement("div");
+        row.className = "kb-row";
+        rowChars.forEach((ch) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          if (ch === "~") {
+            btn.className = "key wide";
+            btn.textContent = "~ HINT";
+            btn.disabled = el("hintBtn").disabled;
+            btn.onclick = requestHint;
+          } else {
+            let cls = "key";
+            if (state.guessed.has(ch)) {
+              cls += state.word.includes(ch) ? " hit" : " miss";
+            }
+            btn.className = cls;
+            btn.textContent = ch;
+            btn.dataset.key = ch;
+            btn.disabled = state.status !== "playing" || state.guessed.has(ch);
+            btn.onclick = () => guessLetter(ch);
+          }
+          row.appendChild(btn);
+        });
+        kb.appendChild(row);
+      });
+    }
+
+    function renderResultBanner() {
+      const banner = el("resultBanner");
+      if (state.status === "playing" || state.status === "loading") {
+        banner.className = "result-banner";
+        return;
+      }
+      if (state.status === "won") {
+        banner.className = "result-banner win show";
+        el("resultTitle").textContent = `Nice work, ${state.playerName}!`;
+        el("resultSub").textContent = `Solved "${state.word}" with ${state.guessBudget - state.wrong.length} guess(es) left and ${state.hintsRevealed.length} hint(s).`;
+      } else {
+        banner.className = "result-banner lose show";
+        el("resultTitle").textContent = `Out of guesses!`;
+        el("resultSub").textContent = `The word was "${state.word}". Better luck next round!`;
+      }
+    }
+
+    // Modals
+    function openSetup() {
+      el("playerInput").value = state.playerName;
+      el("guessBudgetInput").value = state.guessBudget;
+      el("apiInput").value = state.apiUrl;
+      syncPresetChips(state.guessBudget);
+      el("setupModal").classList.add("open");
+      setTimeout(() => el("playerInput").focus(), 40);
+    }
+
+    function syncPresetChips(val) {
+      document.querySelectorAll(".preset-chip").forEach((c) => {
+        c.classList.toggle("active", Number(c.dataset.val) === Number(val));
+      });
+    }
+
+    function openStats() {
+      const playerHist = state.history.filter(item => item.player === state.playerName);
+      const played = playerHist.length;
+      const wins = playerHist.filter(h => h.outcome === "won").length;
+      let streak = 0;
+      for (const item of playerHist) {
+        if (item.outcome === "won") streak++;
+        else break;
+      }
+      const avgHints = played ? (playerHist.reduce((s, h) => s + h.hintsUsed, 0) / played).toFixed(1) : "0";
+
+      el("stPlayed").textContent = played;
+      el("stWinRate").textContent = played ? `${Math.round((wins / played) * 100)}%` : "0%";
+      el("stStreak").textContent = streak;
+      el("stHints").textContent = avgHints;
+
+      const list = el("historyList");
+      list.innerHTML = "";
+      if (played === 0) {
+        list.innerHTML = '<div style="font-size:13px; color:var(--text-muted); padding:8px;">No completed rounds yet.</div>';
+      } else {
+        playerHist.slice(0, 20).forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "history-item";
+          row.innerHTML = `
+            <div>
+              <div class="history-word"></div>
+              <div style="font-size:11.5px; color:var(--text-muted);">${item.wrongCount}/${item.budget} misses • ${item.hintsUsed} hint(s)</div>
+            </div>
+            <span class="${item.outcome === 'won' ? 'badge-win' : 'badge-lose'}">${item.outcome === 'won' ? 'SOLVED' : 'MISSED'}</span>
+          `;
+          row.querySelector(".history-word").textContent = item.word;
+          list.appendChild(row);
+        });
+      }
+      el("statsModal").classList.add("open");
+    }
+
+    // Event bindings
+    el("playerBtn").onclick = openSetup;
+    el("closeSetupBtn").onclick = () => el("setupModal").classList.remove("open");
+    el("statsBtn").onclick = openStats;
+    el("closeStatsBtn").onclick = () => el("statsModal").classList.remove("open");
+    el("hintBtn").onclick = requestHint;
+    el("newRoundBtn").onclick = startNewRound;
+    el("playAgainBtn").onclick = startNewRound;
+
+    el("themeBtn").onclick = () => {
+      state.theme = state.theme === "editorial" ? "terminal" : "editorial";
+      savePrefs();
+      renderAll();
+    };
+
+    el("soundBtn").onclick = () => {
+      state.soundOn = !state.soundOn;
+      savePrefs();
+      renderAll();
+    };
+
+    document.querySelectorAll(".preset-chip").forEach((chip) => {
+      chip.onclick = () => {
+        el("guessBudgetInput").value = chip.dataset.val;
+        syncPresetChips(chip.dataset.val);
+      };
+    });
+
+    el("guessBudgetInput").oninput = (e) => syncPresetChips(e.target.value);
+
+    el("saveSetupBtn").onclick = () => {
+      const name = el("playerInput").value.trim() || "Player";
+      const budget = Math.min(15, Math.max(1, parseInt(el("guessBudgetInput").value, 10) || 5));
+      if (!el("apiInput").reportValidity()) return;
+      state.playerName = name;
+      state.guessBudget = budget;
+      state.apiUrl = el("apiInput").value.trim();
+      savePrefs();
+      el("setupModal").classList.remove("open");
+      startNewRound();
+    };
+
+    // Physical keyboard support (single-key terminal feel + '~' for hints)
+    window.addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = document.activeElement?.tagName;
+      if (e.key !== "Escape" && (tag === "INPUT" || tag === "TEXTAREA")) return;
+      if (el("setupModal").classList.contains("open") || el("statsModal").classList.contains("open")) {
+        if (e.key === "Escape") {
+          el("setupModal").classList.remove("open");
+          el("statsModal").classList.remove("open");
+        }
+        return;
+      }
+
+      if (e.key === "~" || e.key === "`") {
+        e.preventDefault();
+        requestHint();
+      } else if (e.key === "Enter" && state.status !== "playing") {
+        e.preventDefault();
+        startNewRound();
+      } else if (/^[a-zA-Z]$/.test(e.key)) {
+        const keyBtn = document.querySelector(`.key[data-key="${e.key.toUpperCase()}"]`);
+        if (keyBtn) {
+          keyBtn.classList.add("pressed");
+          setTimeout(() => keyBtn.classList.remove("pressed"), 110);
+        }
+        guessLetter(e.key);
+      }
+    });
+
+    // Boot
+    const hadSaved = loadSavedPrefs();
+    startNewRound();
+    if (!hadSaved) openSetup();
+  </script>
+</body>
+</html>

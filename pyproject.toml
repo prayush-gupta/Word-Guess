@@ -17,6 +17,9 @@ dependencies = [
     "sqlalchemy>=2.0",
 ]
 
+[project.optional-dependencies]
+web = ["fastapi>=0.115", "uvicorn>=0.30"]
+
 [project.scripts]
 word-guess = "word_guess.__main__:main"
 
